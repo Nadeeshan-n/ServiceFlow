@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Plus, Trash2 } from 'lucide-react'
 import {
   ActionButton, SurfaceCard, TextAreaField, TextField,
 } from '../../components'
+import { LocationMap } from '../../components/LocationMap'
 import {
-  Notice, PageHeader, RecordStatus, Resource, useResource,
+  Notice, PageHeader, RecordStatus, Resource, money, useResource,
 } from '../../components/client-shared'
 import { providerService } from '../../lib/provider-service'
 import type { QuotationItem, QuotationRow, RequestRow } from '../../types/provider'
@@ -18,42 +20,62 @@ export default function QuoteBuilder() {
   const quotations = useResource(() => providerService.listQuotations(id), [id])
   const hasLiveQuotation = quotations.data?.some(q => q.status === 'SENT' || q.status === 'APPROVED')
 
-  return <>
-    <PageHeader title={hasLiveQuotation ? "View quotation" : "Build quotation"} description={`For request #${id}`}>
-      <Link to="/manager/requests" className="sf-link">← Back to requests</Link>
-    </PageHeader>
+  return (
+    <>
+      <PageHeader
+        eyebrow={`REQUEST #${id}`}
+        title={hasLiveQuotation ? 'View quotation' : 'Build quotation'}
+        description="Review the customer's brief on the left and assemble itemized pricing on the right."
+      >
+        <Link to="/manager/requests" className="sf-link">← Back to requests</Link>
+      </PageHeader>
 
-    <Resource {...request} retry={request.reload}>
-      {request.data && <RequestSummary request={request.data} />}
-    </Resource>
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.45fr]">
+        <div className="lg:sticky lg:top-6">
+          <Resource {...request} retry={request.reload}>
+            {request.data && <RequestSummary request={request.data} />}
+          </Resource>
+        </div>
 
-    <div className="mt-6">
-      <Resource {...quotations} retry={quotations.reload}>
-        <QuoteSection
-          requestId={id}
-          quotations={quotations.data ?? []}
-          onChanged={quotations.reload}
-        />
-      </Resource>
-    </div>
-  </>
+        <div>
+          <Resource {...quotations} retry={quotations.reload}>
+            <QuoteSection
+              requestId={id}
+              quotations={quotations.data ?? []}
+              onChanged={quotations.reload}
+            />
+          </Resource>
+        </div>
+      </div>
+    </>
+  )
 }
 
 function RequestSummary({ request }: { request: RequestRow }) {
-  return <SurfaceCard className="space-y-2 p-5">
-    <div className="flex items-center gap-3">
-      <RecordStatus status={request.status} />
-      <span className="sf-mono text-xs text-text-secondary">#{request.id}</span>
-    </div>
-    <p className="whitespace-pre-wrap">{request.description}</p>
-    <p className="text-sm text-text-secondary">
-      Preferred {request.preferred_date}
-      {request.preferred_time ? ` ${request.preferred_time.slice(0, 5)}` : ''} · {request.address}
-    </p>
-  </SurfaceCard>
+  return (
+    <SurfaceCard className="space-y-4 p-5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="sf-mono text-xs text-text-secondary">CLIENT BRIEF · #{request.id}</span>
+        <RecordStatus status={request.status} />
+      </div>
+      <p className="whitespace-pre-wrap text-sm">{request.description}</p>
+      <div className="space-y-1 border-t border-line pt-3 text-sm text-text-secondary">
+        <p>
+          Preferred: <strong className="sf-tabular text-foreground">{request.preferred_date}</strong>
+          {request.preferred_time ? ` · ${request.preferred_time.slice(0, 5)}` : ''}
+        </p>
+        <p>{request.address}</p>
+      </div>
+      <LocationMap latitude={request.latitude} longitude={request.longitude} />
+    </SurfaceCard>
+  )
 }
 
-function QuoteSection({ requestId, quotations, onChanged }: {
+function QuoteSection({
+  requestId,
+  quotations,
+  onChanged,
+}: {
   requestId: number
   quotations: QuotationRow[]
   onChanged: () => void
@@ -63,59 +85,80 @@ function QuoteSection({ requestId, quotations, onChanged }: {
   const declined = quotations.filter(q => q.status === 'DECLINED')
 
   if (sent) return <SentQuotation quotation={sent} />
-  return <div className="space-y-6">
-    {declined.map(q => <SentQuotation key={q.id} quotation={q} />)}
-    <QuotationForm requestId={requestId} existingDraft={draft} onSaved={onChanged} />
-  </div>
+  return (
+    <div className="space-y-6">
+      {declined.map(q => <SentQuotation key={q.id} quotation={q} />)}
+      <QuotationForm requestId={requestId} existingDraft={draft} onSaved={onChanged} />
+    </div>
+  )
 }
 
 function SentQuotation({ quotation }: { quotation: QuotationRow }) {
-  return <SurfaceCard className="space-y-3 p-5">
-    <div className="flex items-center justify-between">
-      <h2 className="sf-display text-xl font-semibold">Quotation #{quotation.id}</h2>
-      <RecordStatus status={quotation.status} />
-    </div>
-    <ItemTable items={quotation.items} />
-    <div className="flex justify-between border-t border-line pt-3">
-      <span className="sf-mono text-sm">TOTAL</span>
-      <strong className="sf-tabular text-lg">LKR {Number(quotation.total_amount).toFixed(2)}</strong>
-    </div>
-    <p className="text-sm text-text-secondary">
-      Valid until {new Date(quotation.valid_until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-    </p>
-    {quotation.note && <p className="text-sm">{quotation.note}</p>}
-    <Notice>
-      {quotation.status === 'SENT'
-        ? 'Sent — waiting for the client to approve or decline.'
-        : quotation.status === 'APPROVED'
-        ? 'Approved by the client. A job has been created.'
-        : 'Declined by the client. You can send a revised quotation below.'}
-    </Notice>
-  </SurfaceCard>
+  return (
+    <SurfaceCard className="space-y-4 p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="sf-display text-lg font-semibold">Quotation #{quotation.id}</h2>
+        <RecordStatus status={quotation.status} />
+      </div>
+      <ItemTable items={quotation.items} />
+      <div className="flex items-baseline justify-between border-t border-line pt-3">
+        <span className="sf-mono text-xs text-text-secondary">TOTAL</span>
+        <strong className="sf-display sf-tabular text-xl font-bold">{money(Number(quotation.total_amount))}</strong>
+      </div>
+      <p className="text-sm text-text-secondary">
+        Valid until{' '}
+        {new Date(quotation.valid_until).toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        })}
+      </p>
+      {quotation.note && <p className="text-sm">{quotation.note}</p>}
+      <Notice>
+        {quotation.status === 'SENT'
+          ? 'Sent — waiting for the client to approve or decline.'
+          : quotation.status === 'APPROVED'
+            ? 'Approved by the client. A job has been created.'
+            : 'Declined by the client. You can send a revised quotation below.'}
+      </Notice>
+    </SurfaceCard>
+  )
 }
 
 function ItemTable({ items }: { items: QuotationRow['items'] }) {
-  return <div className="overflow-x-auto">
-    <table className="w-full text-left text-sm">
-      <thead><tr className="sf-mono border-b border-border text-xs">
-        <th className="py-2">Description</th>
-        <th className="px-2 py-2 text-right">Qty</th>
-        <th className="px-2 py-2 text-right">Unit price</th>
-        <th className="py-2 text-right">Line total</th>
-      </tr></thead>
-      <tbody>{items.map(i => <tr key={i.id} className="border-b border-line">
-        <td className="py-2">{i.description}</td>
-        <td className="sf-tabular px-2 text-right">{i.quantity}</td>
-        <td className="sf-tabular px-2 text-right">{Number(i.unit_price).toFixed(2)}</td>
-        <td className="sf-tabular text-right">{Number(i.line_total).toFixed(2)}</td>
-      </tr>)}</tbody>
-    </table>
-  </div>
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="sf-mono border-b border-border text-xs text-text-secondary">
+            <th className="py-2">Description</th>
+            <th className="px-2 py-2 text-right">Qty</th>
+            <th className="px-2 py-2 text-right">Unit price</th>
+            <th className="py-2 text-right">Line total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map(i => (
+            <tr key={i.id} className="border-b border-line">
+              <td className="py-2.5">{i.description}</td>
+              <td className="sf-tabular px-2 text-right">{i.quantity}</td>
+              <td className="sf-tabular px-2 text-right">{Number(i.unit_price).toFixed(2)}</td>
+              <td className="sf-tabular text-right">{Number(i.line_total).toFixed(2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
 }
 
 type FormItem = { description: string; quantity: string; unit_price: string }
 
-function QuotationForm({ requestId, existingDraft, onSaved }: {
+function QuotationForm({
+  requestId,
+  existingDraft,
+  onSaved,
+}: {
   requestId: number
   existingDraft?: QuotationRow
   onSaved: () => void
@@ -123,12 +166,12 @@ function QuotationForm({ requestId, existingDraft, onSaved }: {
   const [items, setItems] = useState<FormItem[]>(() =>
     existingDraft
       ? existingDraft.items.map(i => ({ description: i.description, quantity: i.quantity, unit_price: i.unit_price }))
-      : [{ description: '', quantity: '1', unit_price: '0' }]
+      : [{ description: '', quantity: '1', unit_price: '0' }],
   )
   const [validUntil, setValidUntil] = useState(() =>
     existingDraft
       ? toLocalInput(existingDraft.valid_until)
-      : toLocalInput(new Date(Date.now() + 7 * 86400000).toISOString())
+      : toLocalInput(new Date(Date.now() + 7 * 86400000).toISOString()),
   )
   const [downpayment, setDownpayment] = useState(existingDraft?.downpayment_amount ?? '')
   const [note, setNote] = useState(existingDraft?.note ?? '')
@@ -139,10 +182,14 @@ function QuotationForm({ requestId, existingDraft, onSaved }: {
   const total = items.reduce((sum, i) => sum + Number(i.quantity || 0) * Number(i.unit_price || 0), 0)
 
   function updateItem(i: number, patch: Partial<FormItem>) {
-    setItems(prev => prev.map((it, idx) => idx === i ? { ...it, ...patch } : it))
+    setItems(prev => prev.map((it, idx) => (idx === i ? { ...it, ...patch } : it)))
   }
-  function addItem() { setItems(prev => [...prev, { description: '', quantity: '1', unit_price: '0' }]) }
-  function removeItem(i: number) { setItems(prev => prev.filter((_, idx) => idx !== i)) }
+  function addItem() {
+    setItems(prev => [...prev, { description: '', quantity: '1', unit_price: '0' }])
+  }
+  function removeItem(i: number) {
+    setItems(prev => prev.filter((_, idx) => idx !== i))
+  }
 
   function validate(): string | null {
     if (items.length === 0) return 'Add at least one line item.'
@@ -192,88 +239,107 @@ function QuotationForm({ requestId, existingDraft, onSaved }: {
     }
   }
 
-  return <SurfaceCard className="space-y-4 p-5">
-    <h2 className="sf-display text-xl font-semibold">
-      {existingDraft ? `Edit draft quotation #${existingDraft.id}` : 'Create quotation'}
-    </h2>
+  return (
+    <SurfaceCard className="space-y-5 p-6">
+      <h2 className="sf-display text-lg font-semibold">
+        {existingDraft ? `Edit draft quotation #${existingDraft.id}` : 'Create quotation'}
+      </h2>
 
-    <div className="space-y-2">
-      <h3 className="font-semibold">Line items</h3>
-      {items.map((it, i) => (
-        <div key={i} className="grid grid-cols-12 items-start gap-2">
-          <div className="col-span-6">
-            <TextField
-              label={i === 0 ? 'Description' : ''}
-              value={it.description}
-              onChange={e => updateItem(i, { description: e.target.value })}
-              required
-            />
-          </div>
-          <div className="col-span-2">
-            <TextField
-              label={i === 0 ? 'Qty' : ''}
-              type="number" min={0} step="0.01"
-              value={it.quantity}
-              onChange={e => updateItem(i, { quantity: e.target.value })}
-              required
-            />
-          </div>
-          <div className="col-span-3">
-            <TextField
-              label={i === 0 ? 'Unit price' : ''}
-              type="number" min={0} step="0.01"
-              value={it.unit_price}
-              onChange={e => updateItem(i, { unit_price: e.target.value })}
-              required
-            />
-          </div>
-          <div className={`col-span-1 flex ${i === 0 ? 'pt-7' : 'pt-1'}`}>
-            {items.length > 1 && (
-              <ActionButton variant="void" size="small" onClick={() => removeItem(i)} aria-label="Remove line">
-                ×
-              </ActionButton>
-            )}
-          </div>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Line items</h3>
+          <ActionButton variant="stub" size="small" icon={Plus} onClick={addItem}>
+            Add line
+          </ActionButton>
         </div>
-      ))}
-      <ActionButton variant="stub" size="small" onClick={addItem}>+ Add line</ActionButton>
-    </div>
 
-    <div className="flex justify-between border-t border-line pt-3">
-      <span className="sf-mono text-sm">TOTAL</span>
-      <strong className="sf-tabular text-lg">LKR {total.toFixed(2)}</strong>
-    </div>
+        {items.map((it, i) => (
+          <div key={i} className="grid grid-cols-12 items-start gap-2">
+            <div className="col-span-12 sm:col-span-6">
+              <TextField
+                label={i === 0 ? 'Description' : ''}
+                aria-label="Item description"
+                value={it.description}
+                onChange={e => updateItem(i, { description: e.target.value })}
+                required
+              />
+            </div>
+            <div className="col-span-4 sm:col-span-2">
+              <TextField
+                label={i === 0 ? 'Qty' : ''}
+                aria-label="Quantity"
+                type="number"
+                min={0}
+                step="0.01"
+                value={it.quantity}
+                onChange={e => updateItem(i, { quantity: e.target.value })}
+                required
+              />
+            </div>
+            <div className="col-span-6 sm:col-span-3">
+              <TextField
+                label={i === 0 ? 'Unit price (LKR)' : ''}
+                aria-label="Unit price"
+                type="number"
+                min={0}
+                step="0.01"
+                value={it.unit_price}
+                onChange={e => updateItem(i, { unit_price: e.target.value })}
+                required
+              />
+            </div>
+            <div className={`col-span-2 flex justify-end sm:col-span-1 ${i === 0 ? 'sm:pt-6' : ''}`}>
+              {items.length > 1 && (
+                <ActionButton
+                  variant="icon"
+                  icon={Trash2}
+                  aria-label="Remove line"
+                  onClick={() => removeItem(i)}
+                />
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
 
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <TextField
-        label="Valid until"
-        type="datetime-local"
-        value={validUntil}
-        onChange={e => setValidUntil(e.target.value)}
-        required
-      />
-      <TextField
-        label="Downpayment (optional)"
-        type="number" min={0} step="0.01"
-        value={downpayment}
-        onChange={e => setDownpayment(e.target.value)}
-      />
-    </div>
+      <div className="flex items-baseline justify-between rounded-docket border border-line bg-paper px-4 py-3">
+        <span className="sf-mono text-xs text-text-secondary">TOTAL ESTIMATE</span>
+        <strong className="sf-display sf-tabular text-xl font-bold">{money(total)}</strong>
+      </div>
 
-    <TextAreaField label="Note (optional)" value={note} onChange={e => setNote(e.target.value)} />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <TextField
+          label="Valid until"
+          type="datetime-local"
+          value={validUntil}
+          onChange={e => setValidUntil(e.target.value)}
+          required
+        />
+        <TextField
+          label="Downpayment (optional)"
+          type="number"
+          min={0}
+          step="0.01"
+          value={downpayment}
+          onChange={e => setDownpayment(e.target.value)}
+        />
+      </div>
 
-    {error && <Notice error>{error}</Notice>}
-    {success && <Notice>{success}</Notice>}
+      <TextAreaField label="Note (optional)" value={note} onChange={e => setNote(e.target.value)} />
 
-    <div className="flex flex-wrap justify-end gap-2">
-      <ActionButton onClick={() => save(false)} disabled={!!pending}>
-        {pending === 'draft' ? 'Saving…' : 'Save draft'}
-      </ActionButton>
-      <ActionButton variant="stamp" onClick={() => save(true)} disabled={!!pending}>
-        {pending === 'send' ? 'Sending…' : 'Send to client'}
-      </ActionButton>
-    </div>
-  </SurfaceCard>
+      {error && <Notice error>{error}</Notice>}
+      {success && <Notice>{success}</Notice>}
+
+      <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-4">
+        <ActionButton onClick={() => save(false)} disabled={!!pending}>
+          {pending === 'draft' ? 'Saving…' : 'Save draft'}
+        </ActionButton>
+        <ActionButton variant="stamp" onClick={() => save(true)} disabled={!!pending}>
+          {pending === 'send' ? 'Sending…' : 'Send to client'}
+        </ActionButton>
+      </div>
+    </SurfaceCard>
+  )
 }
 
 function toLocalInput(iso: string): string {

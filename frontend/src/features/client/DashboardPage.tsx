@@ -78,26 +78,30 @@ export function DashboardPage() {
             <div className="sf-task-list">
               {pendingQuotes.map((quote: any) => (
                 <div key={quote.id} className="sf-task-row">
-                  <span className="sf-task-icon"><FileText size={21} /></span>
-                  <div>
-                    <p className="sf-task-category">QUOTATION READY</p>
+                  <span className="sf-task-icon"><FileText size={20} aria-hidden="true" /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <RecordStatus status={quote.status} />
+                      <span className="sf-mono text-xs text-text-secondary">#{quote.id}</span>
+                    </div>
                     <h3>Review your {String(quote.service || '').toLowerCase()} quotation</h3>
                     <p>{quote.company_name} · {money(Number(quote.total || 0))}</p>
                     <Link to={`/client/quotations/${quote.id}`}>Review quotation →</Link>
                   </div>
-                  <span className="sf-task-dot" />
                 </div>
               ))}
               {pendingJobs.map((job: any) => (
                 <div key={job.id} className="sf-task-row">
-                  <span className="sf-task-icon sf-task-icon-blue"><CalendarDays size={21} /></span>
-                  <div>
-                    <p className="sf-task-category">APPOINTMENT PROPOSED</p>
+                  <span className="sf-task-icon sf-task-icon-blue"><CalendarDays size={20} aria-hidden="true" /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <RecordStatus status={job.status} />
+                      <span className="sf-mono text-xs text-text-secondary">#{job.id}</span>
+                    </div>
                     <h3>Confirm a proposed appointment</h3>
                     <p>{job.company_name} · {job.appointment ? dateTime(job.appointment) : 'Awaiting slot'}</p>
                     <Link to={`/client/jobs/${job.id}`}>Review appointment →</Link>
                   </div>
-                  <span className="sf-task-dot" />
                 </div>
               ))}
               {!pendingQuotes.length && !pendingJobs.length && (
@@ -116,7 +120,6 @@ export function DashboardPage() {
               <h2>One less thing<br />on your list.</h2>
               <p>Find a company to help with your next home service.</p>
               <Link to="/companies">Explore services<ArrowUpRight size={18} /></Link>
-              <div className="sf-prompt-lines" aria-hidden="true"><span /><span /><span /></div>
             </div>
             <div className="sf-help-note">
               <Receipt size={20} />

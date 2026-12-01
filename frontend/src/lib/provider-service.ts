@@ -58,10 +58,14 @@ export const providerService = {
   activatePolicy: (id: number) => api<PolicyRow>(`/policies/${id}/activate`, 'PATCH'),
 
   // ---- Requests ----
-  listIncomingRequests: (status?: string) =>
-    api<{ items: RequestRow[]; total: number; limit: number; offset: number }>(
-      `/requests${status ? `?status=${status}` : ''}`,
-    ),
+  listIncomingRequests: (status?: string, opts?: { limit?: number; offset?: number }) => {
+    const sp = new URLSearchParams()
+    if (status) sp.set('status', status)
+    if (opts?.limit != null) sp.set('limit', String(opts.limit))
+    if (opts?.offset != null) sp.set('offset', String(opts.offset))
+    const qs = sp.toString() ? `?${sp.toString()}` : ''
+    return api<{ items: RequestRow[]; total: number; limit: number; offset: number }>(`/requests${qs}`)
+  },
   getRequest: (id: number) => api<RequestRow>(`/requests/${id}`),
   reviewRequest: (id: number) => api(`/requests/${id}/review`, 'POST'),
   requestInformation: (id: number, message_text: string) =>
@@ -96,10 +100,12 @@ export const providerService = {
     api<QuotationRow>(`/quotations/${quotationId}`, 'PATCH', { status: 'SENT' }),
 
   // ---- Jobs ----
-  listJobs: (params?: { status?: string; schedule_status?: string }) => {
+  listJobs: (params?: { status?: string; schedule_status?: string; limit?: number; offset?: number }) => {
     const sp = new URLSearchParams()
     if (params?.status) sp.set('status', params.status)
     if (params?.schedule_status) sp.set('schedule_status', params.schedule_status)
+    if (params?.limit != null) sp.set('limit', String(params.limit))
+    if (params?.offset != null) sp.set('offset', String(params.offset))
     const qs = sp.toString() ? `?${sp.toString()}` : ''
     return api<{ items: JobRow[]; total: number; limit: number; offset: number }>(`/jobs${qs}`)
   },
@@ -119,8 +125,13 @@ export const providerService = {
   api<EmployeeRow>(`/company/employees/${id}`, 'PATCH', body),
 
   // ---- Invoices ----
-  listInvoices: () =>
-    api<{ items: InvoiceRow[]; total: number; limit: number; offset: number }>('/invoices'),
+  listInvoices: (params?: { limit?: number; offset?: number }) => {
+    const sp = new URLSearchParams()
+    if (params?.limit != null) sp.set('limit', String(params.limit))
+    if (params?.offset != null) sp.set('offset', String(params.offset))
+    const qs = sp.toString() ? `?${sp.toString()}` : ''
+    return api<{ items: InvoiceRow[]; total: number; limit: number; offset: number }>(`/invoices${qs}`)
+  },
   getInvoice: (id: number) => api<InvoiceRow>(`/invoices/${id}`),
   listPayments: async (invoiceId: number): Promise<PaymentRow[]> => {
     const r = await api<{ items: PaymentRow[]; total: number }>(`/invoices/${invoiceId}/payments`)
@@ -143,10 +154,12 @@ export const providerService = {
   },
 
     // ---- Admin: provider verification ----
-  adminListProviders: (params?: { verification_status?: string; provider_type?: string }) => {
+  adminListProviders: (params?: { verification_status?: string; provider_type?: string; limit?: number; offset?: number }) => {
     const sp = new URLSearchParams()
     if (params?.verification_status) sp.set('verification_status', params.verification_status)
     if (params?.provider_type) sp.set('provider_type', params.provider_type)
+    if (params?.limit != null) sp.set('limit', String(params.limit))
+    if (params?.offset != null) sp.set('offset', String(params.offset))
     const qs = sp.toString() ? `?${sp.toString()}` : ''
     return api<{ items: AdminProviderRow[]; total: number; limit: number; offset: number }>(`/admin/providers${qs}`)
   },
@@ -178,9 +191,11 @@ export const providerService = {
     api<{ items: RequestRow[]; total: number; limit: number; offset: number }>(
       `/admin/requests${status ? `?status=${status}` : ''}`,
     ),
-  adminListJobs: (params?: { status?: string }) => {
+  adminListJobs: (params?: { status?: string; limit?: number; offset?: number }) => {
     const sp = new URLSearchParams()
     if (params?.status) sp.set('status', params.status)
+    if (params?.limit != null) sp.set('limit', String(params.limit))
+    if (params?.offset != null) sp.set('offset', String(params.offset))
     const qs = sp.toString() ? `?${sp.toString()}` : ''
     return api<{ items: JobRow[]; total: number; limit: number; offset: number }>(`/admin/jobs${qs}`)
   },
