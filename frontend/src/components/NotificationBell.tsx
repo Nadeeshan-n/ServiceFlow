@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
-import { ActionButton } from './index'
 import { Notice, dateTime } from './client-shared'
 import { providerService } from '../lib/provider-service'
 import type { NotificationRow } from '../types/provider'
@@ -20,11 +19,16 @@ export function NotificationBell() {
       try {
         const r = await providerService.unreadNotificationCount()
         if (alive) setUnread(r.unread_count)
-      } catch { /* silent */ }
+      } catch {
+        /* silent */
+      }
     }
     tick()
     const id = window.setInterval(tick, 30000)
-    return () => { alive = false; window.clearInterval(id) }
+    return () => {
+      alive = false
+      window.clearInterval(id)
+    }
   }, [])
 
   useEffect(() => {
@@ -50,19 +54,26 @@ export function NotificationBell() {
   }, [open])
 
   async function load() {
-    setLoading(true); setError('')
+    setLoading(true)
+    setError('')
     try {
       const r = await providerService.listNotifications({ unread_only: unreadOnly, limit: 100 })
       setItems(r.items)
-    } catch (c) { setError((c as Error).message) } finally { setLoading(false) }
+    } catch (c) {
+      setError((c as Error).message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function markRead(id: number) {
     try {
       await providerService.markNotificationRead(id)
-      setItems(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n))
+      setItems(prev => prev.map(n => (n.id === id ? { ...n, is_read: true } : n)))
       setUnread(u => Math.max(0, u - 1))
-    } catch (c) { setError((c as Error).message) }
+    } catch (c) {
+      setError((c as Error).message)
+    }
   }
 
   async function markAll() {
@@ -70,108 +81,100 @@ export function NotificationBell() {
       await providerService.markAllNotificationsRead()
       setItems(prev => prev.map(n => ({ ...n, is_read: true })))
       setUnread(0)
-    } catch (c) { setError((c as Error).message) }
+    } catch (c) {
+      setError((c as Error).message)
+    }
   }
 
-  return <div ref={wrapperRef} style={{ position: 'relative' }}>
-    <button
-      type="button"
-      onClick={() => setOpen(v => !v)}
-      aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
-      aria-expanded={open}
-      style={{
-        position: 'relative', width: 40, height: 40, borderRadius: 8,
-        border: '1px solid var(--sf-border)', background: 'var(--sf-surface)',
-        color: 'var(--sf-ink)', cursor: 'pointer',
-        display: 'grid', placeItems: 'center',
-      }}
-    >
-      <Bell size={18} />
-      {unread > 0 && <span style={{
-        position: 'absolute', top: -6, right: -6, minWidth: 18, height: 18,
-        padding: '0 5px', borderRadius: 999, border: '1px solid var(--sf-error)',
-        background: 'var(--sf-error-bg)', color: 'var(--sf-error)',
-        fontSize: 11, fontWeight: 600, display: 'grid', placeItems: 'center',
-      }}>{unread > 99 ? '99+' : unread}</span>}
-    </button>
-
-    {open && <div
-      role="dialog"
-      aria-label="Notifications"
-      style={{
-        position: 'absolute', right: 0, top: 48, width: 360, maxWidth: '90vw',
-        background: 'var(--sf-surface)', color: 'var(--sf-ink)',
-        border: '1px solid var(--sf-border)', borderRadius: 10,
-        boxShadow: '0 12px 32px var(--sf-shadow)', zIndex: 60, overflow: 'hidden',
-      }}
-    >
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '10px 14px', borderBottom: '1px solid var(--sf-line)',
-      }}>
-        <strong style={{ fontSize: 14 }}>Notifications</strong>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button
-            type="button"
-            onClick={() => setUnreadOnly(v => !v)}
-            style={{
-              fontSize: 12, padding: '4px 8px', borderRadius: 6,
-              border: '1px solid var(--sf-border)',
-              background: unreadOnly ? 'var(--sf-primary)' : 'var(--sf-surface)',
-              color: unreadOnly ? '#FFFFFF' : 'var(--sf-ink)', cursor: 'pointer',
-            }}
-          >{unreadOnly ? 'Unread only' : 'All'}</button>
-          <button
-            type="button"
-            onClick={markAll}
-            disabled={unread === 0}
-            style={{
-              fontSize: 12, padding: '4px 8px', borderRadius: 6,
-              border: '1px solid var(--sf-border)', background: 'var(--sf-surface)',
-              color: 'var(--sf-ink)',
-              cursor: unread === 0 ? 'not-allowed' : 'pointer',
-              opacity: unread === 0 ? 0.5 : 1,
-            }}
-          >Mark all read</button>
-        </div>
-      </div>
-
-      <div style={{ maxHeight: 400, overflowY: 'auto' }}>
-        {error && <div style={{ padding: 12 }}><Notice error>{error}</Notice></div>}
-        {loading && <p style={{ padding: 14, fontSize: 13, color: 'var(--sf-text-2)' }}>Loading…</p>}
-        {!loading && !error && items.length === 0 && (
-          <p style={{ padding: 14, fontSize: 13, color: 'var(--sf-text-2)' }}>
-            {unreadOnly ? 'No unread notifications.' : 'No notifications yet.'}
-          </p>
+  return (
+    <div ref={wrapperRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
+        aria-expanded={open}
+        className="relative grid h-[38px] w-[38px] place-items-center rounded-docket border border-border bg-surface text-foreground transition-colors hover:border-[var(--sf-border-strong)] hover:bg-wash"
+      >
+        <Bell size={17} aria-hidden="true" />
+        {unread > 0 && (
+          <span className="sf-tabular absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border border-[var(--sf-error)] bg-[var(--sf-error-bg)] px-1 text-[11px] font-semibold text-[var(--sf-error)]">
+            {unread > 99 ? '99+' : unread}
+          </span>
         )}
-        {!loading && items.map(n => (
-          <button
-            key={n.id}
-            type="button"
-            onClick={() => { if (!n.is_read) void markRead(n.id) }}
-            style={{
-              display: 'block', width: '100%', textAlign: 'left',
-              padding: '10px 14px', border: 0,
-              borderBottom: '1px solid var(--sf-line)',
-              background: n.is_read ? 'var(--sf-surface)' : 'var(--sf-info-bg)',
-              color: 'var(--sf-ink)',
-              cursor: n.is_read ? 'default' : 'pointer', fontFamily: 'inherit',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-              <strong style={{ fontSize: 13 }}>{n.title}</strong>
-              {!n.is_read && <span style={{
-                width: 8, height: 8, borderRadius: '50%',
-                background: 'var(--sf-info)', marginTop: 5, flexShrink: 0,
-              }} />}
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Notifications"
+          className="absolute right-0 top-12 z-50 w-[360px] max-w-[90vw] overflow-hidden rounded-docket border border-border bg-surface-popover text-foreground shadow-lg"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <strong className="sf-display text-sm font-semibold">Notifications</strong>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setUnreadOnly(v => !v)}
+                className={`rounded-docket border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                  unreadOnly
+                    ? 'border-signal-hover bg-signal text-ink'
+                    : 'border-border bg-surface text-text-secondary hover:text-foreground'
+                }`}
+              >
+                {unreadOnly ? 'Unread only' : 'All'}
+              </button>
+              <button
+                type="button"
+                onClick={markAll}
+                disabled={unread === 0}
+                className="rounded-docket border border-border bg-surface px-2.5 py-1 text-xs font-medium whitespace-nowrap text-foreground hover:bg-wash disabled:opacity-50"
+              >
+                Mark all read
+              </button>
             </div>
-            <p style={{ fontSize: 13, color: 'var(--sf-text-2)', margin: '4px 0 2px' }}>{n.message}</p>
-            <p style={{ fontSize: 11, color: 'var(--sf-text-2)', margin: 0 }}>
-              {n.type} · {dateTime(n.created_at)}
-            </p>
-          </button>
-        ))}
-      </div>
-    </div>}
-  </div>
+          </div>
+
+          <div className="max-h-[400px] overflow-y-auto divide-y divide-line">
+            {error && (
+              <div className="p-3">
+                <Notice error>{error}</Notice>
+              </div>
+            )}
+            {loading && <p className="p-4 text-sm text-text-secondary">Loading…</p>}
+            {!loading && !error && items.length === 0 && (
+              <p className="p-5 text-center text-sm text-text-secondary">
+                {unreadOnly ? 'No unread notifications.' : 'No notifications yet.'}
+              </p>
+            )}
+            {!loading &&
+              items.map(n => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => {
+                    if (!n.is_read) void markRead(n.id)
+                  }}
+                  className={`block w-full px-4 py-3 text-left transition-colors ${
+                    n.is_read
+                      ? 'bg-surface hover:bg-wash/50'
+                      : 'bg-[var(--sf-info-bg)]/50 hover:bg-[var(--sf-info-bg)]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <strong className="text-[13px] font-semibold text-foreground">{n.title}</strong>
+                    {!n.is_read && (
+                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--sf-info)]" aria-hidden="true" />
+                    )}
+                  </div>
+                  <p className="mt-1 text-[13px] text-text-secondary">{n.message}</p>
+                  <p className="mt-1.5 text-xs text-text-secondary">
+                    {n.type} · {dateTime(n.created_at)}
+                  </p>
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }

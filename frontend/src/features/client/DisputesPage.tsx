@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { SurfaceCard } from '../../components'
-import { dateTime, PageHeader, Resource, useResource } from '../../components/client-shared'
+import { dateTime, PageHeader, RecordStatus, Resource, useResource } from '../../components/client-shared'
 import { clientFeedback } from '../../lib/client-feedback'
 
 export function DisputesPage() {
@@ -13,7 +13,7 @@ export function DisputesPage() {
         {resource.data.length ? <div className="space-y-4">{resource.data.map(dispute => <SurfaceCard key={dispute.id} className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <p className="sf-mono text-xs text-text-secondary">DISPUTE #{dispute.id} · JOB #{dispute.record_id}</p>
-            <span className="text-sm text-text-secondary">{dispute.status.replaceAll('_', ' ')}</span>
+            <RecordStatus status={dispute.status} />
           </div>
           <h2 className="sf-display mt-2 text-lg font-semibold">{dispute.reason}</h2>
           {dispute.description && <p className="mt-2 whitespace-pre-wrap text-sm">{dispute.description}</p>}

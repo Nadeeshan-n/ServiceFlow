@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  EmptyState, SelectField, SurfaceCard, Tabs,
+  ActionButton, EmptyState, FilterToolbar, SlideOverDrawer, SurfaceCard, Tabs, WorkflowStepper,
 } from '../../components'
 import { PageHeader, RecordStatus, Resource, dateTime, useResource } from '../../components/client-shared'
 import { providerService } from '../../lib/provider-service'
@@ -35,97 +35,270 @@ const JOB_STATUS = [
 
 export default function AllRequestsJobs() {
   const [tab, setTab] = useState<Tab>('requests')
-  return <>
-    <PageHeader title="All requests & jobs" description="Platform-wide view of every request and job.">
-      <Link to="/admin/disputes" className="sf-link">Review disputes →</Link>
-    </PageHeader>
-    <Tabs label="Platform data" items={tabs} value={tab} onChange={setTab}>
-      {tab === 'requests' && <RequestsView />}
-      {tab === 'jobs' && <JobsView />}
-    </Tabs>
-  </>
+  return (
+    <>
+      <PageHeader
+        eyebrow="PLATFORM GOVERNANCE"
+        title="All requests & jobs"
+        description="Platform-wide view of every service request and scheduled job."
+      >
+        <Link to="/admin/disputes" className="sf-link">Review disputes →</Link>
+      </PageHeader>
+      <Tabs label="Platform data" items={tabs} value={tab} onChange={setTab}>
+        {tab === 'requests' && <RequestsView />}
+        {tab === 'jobs' && <JobsView />}
+      </Tabs>
+    </>
+  )
 }
 
 function RequestsView() {
   const [status, setStatus] = useState('')
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState<RequestRow | null>(null)
   const data = useResource(
     () => providerService.adminListRequests(status || undefined),
     [status],
   )
-  return <>
-    <div className="mb-4 max-w-xs">
-      <SelectField label="Status" value={status} onChange={e => setStatus(e.target.value)}>
-        {REQUEST_STATUS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </SelectField>
-    </div>
-    <Resource {...data} retry={data.reload}>
-      {data.data && data.data.items.length === 0
-        ? <EmptyState title="No requests" description="No requests match these filters." />
-        : <div className="space-y-2">{data.data?.items.map(r => (
-            <RequestCard key={r.id} r={r} />
-          ))}</div>}
-    </Resource>
-  </>
+
+  const items = data.data?.items ?? []
+  const query = search.trim().toLowerCase()
+  const filtered = query
+    ? items.filter(r => `#${r.id} provider #${r.provider_id} client #${r.client_id} ${r.description} ${r.address}`.toLowerCase().includes(query))
+    : items
+
+  return (
+    <>
+      <FilterToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchLabel="Search platform requests"
+        searchPlaceholder="Search by request ID, provider/client ID, description, or address…"
+        hasActiveFilters={Boolean(query || status)}
+        onClear={() => {
+          setSearch('')
+          setStatus('')
+        }}
+        resultSummary={
+          items.length > 0 ? (
+            <span>
+              Showing <strong className="sf-tabular text-foreground">{filtered.length}</strong> of{' '}
+              <strong className="sf-tabular text-foreground">{items.length}</strong> requests
+            </span>
+          ) : undefined
+        }
+      >
+        <select
+          aria-label="Filter request status"
+          className="sf-input min-h-10 w-full sm:w-48"
+          value={status}
+          onChange={e => setStatus(e.target.value)}
+        >
+          {REQUEST_STATUS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </FilterToolbar>
+
+      <Resource {...data} retry={data.reload}>
+        {filtered.length === 0 ? (
+          <EmptyState title="No requests" description="No requests match these filters." />
+        ) : (
+          <div className="space-y-2.5">
+            {filtered.map(r => (
+              <RequestCard key={r.id} r={r} onInspect={() => setSelected(r)} />
+            ))}
+          </div>
+        )}
+      </Resource>
+
+      <SlideOverDrawer
+        open={selected !== null}
+        size="md"
+        subtitle="PLATFORM AUDIT"
+        title={selected ? `Request #${selected.id}` : ''}
+        onClose={() => setSelected(null)}
+      >
+        {selected && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <RecordStatus status={selected.status} />
+              <span className="sf-mono text-xs text-text-secondary">
+                Provider #{selected.provider_id} · Client #{selected.client_id}
+              </span>
+            </div>
+            <SurfaceCard className="space-y-2 p-4">
+              <h3 className="sf-mono text-xs text-text-secondary">DESCRIPTION</h3>
+              <p className="whitespace-pre-wrap text-sm">{selected.description}</p>
+            </SurfaceCard>
+            <SurfaceCard className="space-y-2 p-4 text-sm">
+              <div className="flex justify-between gap-2">
+                <span className="text-text-secondary">Address</span>
+                <span className="text-right">{selected.address}</span>
+              </div>
+              <div className="flex justify-between gap-2 border-t border-line pt-2">
+                <span className="text-text-secondary">Preferred date</span>
+                <span className="sf-tabular">{selected.preferred_date}{selected.preferred_time ? ` · ${selected.preferred_time.slice(0, 5)}` : ''}</span>
+              </div>
+              <div className="flex justify-between gap-2 border-t border-line pt-2">
+                <span className="text-text-secondary">Created</span>
+                <span className="sf-tabular">{dateTime(selected.created_at)}</span>
+              </div>
+            </SurfaceCard>
+          </div>
+        )}
+      </SlideOverDrawer>
+    </>
+  )
 }
 
 function JobsView() {
   const [status, setStatus] = useState('')
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState<JobRow | null>(null)
   const data = useResource(
     () => providerService.adminListJobs({ status: status || undefined }),
     [status],
   )
-  return <>
-    <div className="mb-4 max-w-xs">
-      <SelectField label="Status" value={status} onChange={e => setStatus(e.target.value)}>
-        {JOB_STATUS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </SelectField>
-    </div>
-    <Resource {...data} retry={data.reload}>
-      {data.data && data.data.items.length === 0
-        ? <EmptyState title="No jobs" description="No jobs match these filters." />
-        : <div className="space-y-2">{data.data?.items.map(j => (
-            <JobCard key={j.id} j={j} />
-          ))}</div>}
-    </Resource>
-  </>
+
+  const items = data.data?.items ?? []
+  const query = search.trim().toLowerCase()
+  const filtered = query
+    ? items.filter(j => `job #${j.id} request #${j.request_id} provider #${j.provider_id} ${j.schedule_date ?? ''}`.toLowerCase().includes(query))
+    : items
+
+  return (
+    <>
+      <FilterToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchLabel="Search platform jobs"
+        searchPlaceholder="Search by job #, request #, provider #, or date…"
+        hasActiveFilters={Boolean(query || status)}
+        onClear={() => {
+          setSearch('')
+          setStatus('')
+        }}
+        resultSummary={
+          items.length > 0 ? (
+            <span>
+              Showing <strong className="sf-tabular text-foreground">{filtered.length}</strong> of{' '}
+              <strong className="sf-tabular text-foreground">{items.length}</strong> jobs
+            </span>
+          ) : undefined
+        }
+      >
+        <select
+          aria-label="Filter job status"
+          className="sf-input min-h-10 w-full sm:w-48"
+          value={status}
+          onChange={e => setStatus(e.target.value)}
+        >
+          {JOB_STATUS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </FilterToolbar>
+
+      <Resource {...data} retry={data.reload}>
+        {filtered.length === 0 ? (
+          <EmptyState title="No jobs" description="No jobs match these filters." />
+        ) : (
+          <div className="space-y-2.5">
+            {filtered.map(j => (
+              <JobCard key={j.id} j={j} onInspect={() => setSelected(j)} />
+            ))}
+          </div>
+        )}
+      </Resource>
+
+      <SlideOverDrawer
+        open={selected !== null}
+        size="md"
+        subtitle="PLATFORM AUDIT"
+        title={selected ? `Job #${selected.id}` : ''}
+        onClose={() => setSelected(null)}
+      >
+        {selected && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <RecordStatus status={selected.status} />
+              <span className="sf-mono text-xs text-text-secondary">
+                Request #{selected.request_id} · Provider #{selected.provider_id}
+              </span>
+            </div>
+            <WorkflowStepper status={selected.status} />
+            <SurfaceCard className="space-y-2 p-4 text-sm">
+              <div className="flex justify-between gap-2">
+                <span className="text-text-secondary">Schedule</span>
+                <span className="sf-tabular">
+                  {selected.schedule_date
+                    ? `${selected.schedule_date}${selected.schedule_time ? ` · ${selected.schedule_time.slice(0, 5)}` : ''}`
+                    : 'Not scheduled'}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2 border-t border-line pt-2">
+                <span className="text-text-secondary">Assignee</span>
+                <span>{selected.assigned_user_id ? `Employee #${selected.assigned_user_id}` : 'Unassigned'}</span>
+              </div>
+              <div className="flex justify-between gap-2 border-t border-line pt-2">
+                <span className="text-text-secondary">Created</span>
+                <span className="sf-tabular">{dateTime(selected.created_at)}</span>
+              </div>
+              {selected.completed_at && (
+                <div className="flex justify-between gap-2 border-t border-line pt-2">
+                  <span className="text-text-secondary">Completed</span>
+                  <span className="sf-tabular">{dateTime(selected.completed_at)}</span>
+                </div>
+              )}
+              {selected.cancellation_reason && (
+                <div className="border-t border-line pt-2 text-[var(--sf-error)]">
+                  Cancelled: {selected.cancellation_reason}
+                </div>
+              )}
+            </SurfaceCard>
+          </div>
+        )}
+      </SlideOverDrawer>
+    </>
+  )
 }
 
-function RequestCard({ r }: { r: RequestRow }) {
-  return <SurfaceCard className="space-y-2 p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="sf-mono text-xs text-text-secondary">Request #{r.id}</span>
-      <RecordStatus status={r.status} />
-    </div>
-    <p className="text-sm">{r.description}</p>
-    <p className="text-xs text-text-secondary">
-      Provider #{r.provider_id} · Client #{r.client_id} · {r.address}
-    </p>
-    <p className="text-xs text-text-secondary">
-      Preferred {r.preferred_date}
-      {r.preferred_time ? ` ${r.preferred_time.slice(0, 5)}` : ''}
-      {' · Created '}{dateTime(r.created_at)}
-    </p>
-  </SurfaceCard>
+function RequestCard({ r, onInspect }: { r: RequestRow; onInspect: () => void }) {
+  return (
+    <SurfaceCard className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="sf-mono text-xs text-text-secondary">Request #{r.id}</span>
+          <RecordStatus status={r.status} />
+        </div>
+        <p className="line-clamp-1 text-sm font-medium">{r.description}</p>
+        <p className="text-xs text-text-secondary">
+          Provider #{r.provider_id} · Client #{r.client_id} · {r.address} · Preferred {r.preferred_date}
+        </p>
+      </div>
+      <ActionButton variant="stub" size="small" onClick={onInspect}>Inspect</ActionButton>
+    </SurfaceCard>
+  )
 }
 
-function JobCard({ j }: { j: JobRow }) {
-  return <SurfaceCard className="space-y-2 p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="sf-mono text-xs text-text-secondary">Job #{j.id} · Request #{j.request_id}</span>
-      <RecordStatus status={j.status} />
-    </div>
-    <p className="text-sm">
-      {j.schedule_date
-        ? `Scheduled ${j.schedule_date}${j.schedule_time ? ` ${j.schedule_time.slice(0, 5)}` : ''}`
-        : 'Not scheduled'}
-      {' · '}<span className="text-text-secondary">{j.schedule_status}</span>
-    </p>
-    <p className="text-xs text-text-secondary">
-      Provider #{j.provider_id}
-      {j.assigned_user_id ? ` · Employee #${j.assigned_user_id}` : ' · Unassigned'}
-      {' · Created '}{dateTime(j.created_at)}
-    </p>
-    {j.completed_at && <p className="text-xs text-text-secondary">Completed {dateTime(j.completed_at)}</p>}
-    {j.cancellation_reason && <p className="text-xs text-[var(--sf-error)]">Cancelled: {j.cancellation_reason}</p>}
-  </SurfaceCard>
+function JobCard({ j, onInspect }: { j: JobRow; onInspect: () => void }) {
+  return (
+    <SurfaceCard className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="sf-mono text-xs text-text-secondary">Job #{j.id} · Request #{j.request_id}</span>
+          <RecordStatus status={j.status} />
+        </div>
+        <p className="text-sm font-medium">
+          {j.schedule_date
+            ? `Scheduled ${j.schedule_date}${j.schedule_time ? ` · ${j.schedule_time.slice(0, 5)}` : ''}`
+            : 'Not scheduled'}{' '}
+          <span className="font-normal text-text-secondary">· {j.schedule_status.replaceAll('_', ' ').toLowerCase()}</span>
+        </p>
+        <p className="text-xs text-text-secondary">
+          Provider #{j.provider_id}
+          {j.assigned_user_id ? ` · Employee #${j.assigned_user_id}` : ' · Unassigned'}
+          {' · Created '}{dateTime(j.created_at)}
+        </p>
+      </div>
+      <ActionButton variant="stub" size="small" onClick={onInspect}>Inspect</ActionButton>
+    </SurfaceCard>
+  )
 }

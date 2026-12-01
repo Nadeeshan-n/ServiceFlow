@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   ActionButton, EmptyState, SurfaceCard, Tabs, TextField,
 } from '../../components'
-import { Notice, RecordStatus, Resource, useResource, today } from '../../components/client-shared'
+import { Notice, PageHeader, RecordStatus, Resource, useResource, today } from '../../components/client-shared'
 import { employeeService } from '../../lib/employee-service'
 import type { EmployeeRow, SkillRow } from '../../types/provider'
 
@@ -18,11 +18,8 @@ type Tab = typeof tabs[number]['key']
 
 export default function EmployeeJobs() {
   const [tab, setTab] = useState<Tab>('today')
-  return <div className="space-y-6">
-    <div>
-      <h1 className="sf-display text-2xl font-bold">My Day</h1>
-      <p className="mt-1 text-sm text-text-secondary">Your jobs and personal info.</p>
-    </div>
+  return <div className="space-y-2">
+    <PageHeader eyebrow="FIELD WORKSPACE" title="My Day" description="View scheduled jobs, update your contact details, and manage skills." />
     <Tabs label="My Day" items={tabs} value={tab} onChange={setTab}>
       {tab === 'today' && <JobsTab tab="today" />}
       {tab === 'upcoming' && <JobsTab tab="upcoming" />}
@@ -75,14 +72,14 @@ function JobsTab({ tab }: { tab: 'today' | 'upcoming' | 'history' }) {
             onClick={() => navigate(`/employee/jobs/${j.id}`)}
             className="text-left"
           >
-            <SurfaceCard className="space-y-2 p-4 transition hover:border-graphite">
+            <SurfaceCard className="space-y-2.5 p-5 transition-colors hover:border-border-strong">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="sf-mono text-xs text-text-secondary">Job #{j.id}</span>
                 <RecordStatus status={j.status} />
               </div>
-              <p className="text-sm">
+              <p className="sf-tabular text-sm font-medium text-foreground">
                 {j.schedule_date
-                  ? `${j.schedule_date}${j.schedule_time ? ` ${j.schedule_time.slice(0, 5)}` : ''}`
+                  ? `${j.schedule_date}${j.schedule_time ? ` · ${j.schedule_time.slice(0, 5)}` : ''}`
                   : 'Not scheduled'}
               </p>
               <p className="text-xs text-text-secondary">

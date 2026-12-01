@@ -13,21 +13,15 @@ function resolveStoredTheme(): Theme | null {
   }
 }
 
-function resolvePreferredTheme(): Theme {
-  try {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-  } catch {
-    return 'light'
-  }
-}
-
 export function resolveTheme(): Theme {
   if (typeof window === 'undefined') return 'light'
-  return resolveStoredTheme() ?? resolvePreferredTheme()
+  // Light mode primary unless the user explicitly toggled dark mode.
+  return resolveStoredTheme() ?? 'light'
 }
 
 export function applyTheme(theme: Theme) {
   document.documentElement.setAttribute('data-theme', theme)
+  document.documentElement.classList.toggle('dark', theme === 'dark')
 }
 
 export function initTheme(): Theme {

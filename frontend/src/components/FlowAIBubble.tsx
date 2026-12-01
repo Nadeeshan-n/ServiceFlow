@@ -60,8 +60,6 @@ export function FlowAIBubble() {
   const location = useLocation()
   const isProvider = user?.role === 'manager'
   const isClient = user?.role === 'client'
-  // Clients ask about the company whose profile they are viewing; the
-  // company id comes from the /companies/:id route.
   const companyId = location.pathname.match(/^\/companies\/(\d+)/)?.[1]
   const [companyName, setCompanyName] = useState('')
 
@@ -89,7 +87,7 @@ export function FlowAIBubble() {
     if (open && user && isProvider && messages.length === 0) {
       setMessages([{
         role: 'assistant',
-        content: `Hi ${user.name.split(' ')[0] || 'there'}! 👋 I'm Flow AI. I can help you with:\n\n• Business questions — requests, jobs, invoices, revenue\n• Policy questions — answers from your uploaded policy documents\n\nWhat would you like to do?`,
+        content: `Hi ${user.name.split(' ')[0] || 'there'}! I'm Flow AI. I can help you with:\n\n• Business questions — requests, jobs, invoices, revenue\n• Policy questions — answers from your uploaded policy documents\n\nWhat would you like to do?`,
         quickActions: [
           { label: 'Ask about my business', action: 'business' },
           { label: 'Ask about my policy', action: 'policy' },
@@ -115,8 +113,8 @@ export function FlowAIBubble() {
       setMessages([{
         role: 'assistant',
         content: companyId
-          ? `Hi ${user.name.split(' ')[0] || 'there'}! 👋 I'm Flow AI. You're viewing ${companyName || 'this company'} — ask me anything about their public policy and I'll answer with page citations.`
-          : `Hi ${user.name.split(' ')[0] || 'there'}! 👋 I'm Flow AI. Open a company's profile from Find a service, and you can ask me about their public policy right here.`,
+          ? `Hi ${user.name.split(' ')[0] || 'there'}! I'm Flow AI. You're viewing ${companyName || 'this company'} — ask me anything about their public policy and I'll answer with page citations.`
+          : `Hi ${user.name.split(' ')[0] || 'there'}! I'm Flow AI. Open a company's profile from Find a service, and you can ask me about their public policy right here.`,
       }])
     }
   }, [open, user, isClient, messages.length, companyId, companyName])
@@ -153,7 +151,7 @@ export function FlowAIBubble() {
       } else {
         setMessages(m => [...m, {
           role: 'assistant',
-          content: 'You haven\'t uploaded a policy yet. Click the 📎 paperclip to upload a policy PDF first, then I can answer questions from it.',
+          content: 'You haven\'t uploaded a policy yet. Use the attachment button to upload a policy PDF first, then I can answer questions from it.',
           quickActions: [{ label: 'Upload policy PDF', action: 'upload' }],
         }])
       }
@@ -185,10 +183,10 @@ export function FlowAIBubble() {
       setMessages(m => [...m, {
         role: 'assistant',
         content: isProvider
-          ? `Hello! 👋 How can I help you today?\n\nI can answer questions about your business data or policy documents.`
+          ? `Hello! How can I help you today?\n\nI can answer questions about your business data or policy documents.`
           : companyId
-            ? `Hello! 👋 Ask me anything about ${companyName || 'this company'}'s public policy.`
-            : `Hello! 👋 Open a company's profile from Find a service, and you can ask me about their public policy right here.`,
+            ? `Hello! Ask me anything about ${companyName || 'this company'}'s public policy.`
+            : `Hello! Open a company's profile from Find a service, and you can ask me about their public policy right here.`,
         ...(isProvider ? {
           quickActions: [
             { label: 'Ask about my business', action: 'business' },
@@ -203,7 +201,7 @@ export function FlowAIBubble() {
     if (isThanks(question)) {
       setMessages(m => [...m, {
         role: 'assistant',
-        content: 'You\'re welcome! 😊 Anything else I can help with?',
+        content: 'You\'re welcome! Anything else I can help with?',
       }])
       return
     }
@@ -323,9 +321,12 @@ export function FlowAIBubble() {
       }
       setMessages(m => [
         ...m.filter(x => !(x.role === 'system' && x.content.startsWith('Uploading'))),
-        { role: 'assistant', content: visibility === 'PUBLIC'
-          ? `✓ Policy "${policyTitle}" uploaded. I can now answer questions from it — try one of the suggestions below or ask your own.`
-          : `✓ Policy "${policyTitle}" uploaded and stored privately. Flow AI only answers questions from public policies, so I can't answer questions from this one.` },
+        {
+          role: 'assistant',
+          content: visibility === 'PUBLIC'
+            ? `Policy "${policyTitle}" uploaded. I can now answer questions from it — try one of the suggestions below or ask your own.`
+            : `Policy "${policyTitle}" uploaded and stored privately. Flow AI only answers questions from public policies, so I can't answer questions from this one.`,
+        },
       ])
     } catch (e) {
       let msg = 'Upload failed.'
@@ -356,48 +357,64 @@ export function FlowAIBubble() {
   return (
     <>
       <button
+        type="button"
         onClick={handleBubbleClick}
-        className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-40 h-14 w-14 rounded-full shadow-xl flex items-center justify-center hover:scale-105 transition-transform bg-signal text-ink"
+        style={{ bottom: 'calc(5rem + var(--sf-compare-offset, 0px))' }}
+        className="fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-signal-hover bg-signal text-ink shadow-lg transition-transform hover:scale-105 md:!bottom-6 md:right-6"
         aria-label={open ? 'Close Flow AI' : 'Open Flow AI'}
         title={user ? (isProvider || isClient ? 'Flow AI' : 'Flow AI (provider only)') : 'Sign in to use Flow AI'}
       >
-        {open ? <X size={22} /> : user && (isProvider || isClient) ? <Sparkles size={22} /> : <Lock size={22} />}
+        {open ? <X size={20} /> : user && (isProvider || isClient) ? <Sparkles size={20} /> : <Lock size={20} />}
       </button>
 
       {open && (
-        <div className="fixed z-40 bottom-36 md:bottom-24 right-4 left-4 md:left-auto md:right-6 md:w-96 rounded-2xl shadow-2xl flex flex-col h-[32rem] max-h-[calc(100vh-10rem)] bg-paper border border-line text-foreground">
-          <div className="p-3 border-b border-line">
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="text-signal" size={18} />
-              <h3 className="font-bold text-sm text-foreground">Flow AI</h3>
+        <div
+          role="dialog"
+          aria-label="Flow AI assistant"
+          className="fixed bottom-36 left-4 right-4 z-40 flex h-[32rem] max-h-[calc(100vh-10rem)] flex-col overflow-hidden rounded-docket border border-border bg-surface-popover text-foreground shadow-xl md:bottom-22 md:left-auto md:right-6 md:w-96"
+        >
+          <div className="border-b border-line bg-surface px-4 py-3">
+            <div className="mb-1 flex items-center gap-2">
+              <Sparkles className="text-signal-text" size={17} aria-hidden="true" />
+              <h3 className="sf-display text-sm font-bold text-foreground">Flow AI</h3>
               {policyUploaded && (
-                <span className="ml-auto text-[10px] font-semibold px-2 py-0.5 rounded flex items-center gap-1 bg-[var(--sf-success-bg)] text-[var(--sf-success)]">
-                  <Check size={11} /> Policy loaded
+                <span className="ml-auto inline-flex items-center gap-1 rounded-docket bg-[var(--sf-success-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--sf-success)]">
+                  <Check size={12} aria-hidden="true" /> Policy loaded
                 </span>
               )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close Flow AI panel"
+                className="ml-auto rounded-docket p-1 text-text-secondary hover:bg-wash hover:text-foreground"
+              >
+                <X size={16} />
+              </button>
             </div>
             {user && (
-              <p className="text-[11px] mb-2 text-text-secondary">
+              <p className="mb-2.5 text-xs text-text-secondary">
                 Signed in as <strong className="text-foreground">{user.name}</strong> ({user.role})
               </p>
             )}
-            <div className="flex gap-1">
+            <div className="flex gap-1.5">
               <button
+                type="button"
                 onClick={() => setMode('data')}
-                className={`text-xs px-2 py-1 rounded font-medium ${
+                className={`rounded-docket px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   mode === 'data'
                     ? 'bg-signal text-ink'
-                    : 'bg-paper text-text-secondary border border-line'
+                    : 'border border-border bg-paper text-text-secondary hover:text-foreground'
                 }`}
               >
                 Business
               </button>
               <button
+                type="button"
                 onClick={() => setMode('policy')}
-                className={`text-xs px-2 py-1 rounded font-medium ${
+                className={`rounded-docket px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   mode === 'policy'
                     ? 'bg-signal text-ink'
-                    : 'bg-paper text-text-secondary border border-line'
+                    : 'border border-border bg-paper text-text-secondary hover:text-foreground'
                 }`}
               >
                 Policy
@@ -405,17 +422,18 @@ export function FlowAIBubble() {
             </div>
           </div>
 
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3">
+          <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-paper p-3.5">
             {!user && (
-              <div className="text-center py-12 px-4">
-                <Lock className="mx-auto mb-3 text-signal" size={32} />
-                <h4 className="font-semibold mb-2 text-foreground">Sign in required</h4>
-                <p className="text-xs mb-4 text-text-secondary">
+              <div className="px-4 py-12 text-center">
+                <Lock className="mx-auto mb-3 text-signal-text" size={28} aria-hidden="true" />
+                <h4 className="mb-1.5 font-semibold text-foreground">Sign in required</h4>
+                <p className="mb-4 text-xs text-text-secondary">
                   Flow AI is available only to signed-in users. Please sign in to continue.
                 </p>
                 <button
+                  type="button"
                   onClick={handleSignIn}
-                  className="inline-block px-5 py-2 rounded-lg text-sm font-semibold bg-signal text-ink"
+                  className="inline-block rounded-docket bg-signal px-5 py-2 text-sm font-semibold text-ink"
                 >
                   Sign in
                 </button>
@@ -423,9 +441,11 @@ export function FlowAIBubble() {
             )}
 
             {user && isClient && messages.length === 0 && (
-              <div className="text-center py-12 px-4">
-                <FileText className="mx-auto mb-3 text-signal" size={32} />
-                <h4 className="font-semibold mb-2 text-foreground">{companyId ? `Ask about ${companyName || 'this company'}'s policy` : 'Company policy questions'}</h4>
+              <div className="px-4 py-10 text-center">
+                <FileText className="mx-auto mb-3 text-signal-text" size={28} aria-hidden="true" />
+                <h4 className="mb-1.5 font-semibold text-foreground">
+                  {companyId ? `Ask about ${companyName || 'this company'}'s policy` : 'Company policy questions'}
+                </h4>
                 <p className="text-xs text-text-secondary">
                   {companyId
                     ? 'Answers come from the company\'s public policy PDF and include page citations.'
@@ -435,14 +455,14 @@ export function FlowAIBubble() {
             )}
 
             {user && !isProvider && !isClient && messages.length === 0 && (
-              <div className="text-center py-12 px-4">
-                <Lock className="mx-auto mb-3 text-signal" size={32} />
-                <h4 className="font-semibold mb-2 text-foreground">Provider-only feature</h4>
-                <p className="text-xs mb-2 text-text-secondary">
-                  Flow AI is available to provider accounts only.
+              <div className="px-4 py-10 text-center">
+                <Lock className="mx-auto mb-3 text-signal-text" size={28} aria-hidden="true" />
+                <h4 className="mb-1.5 font-semibold text-foreground">Provider-only feature</h4>
+                <p className="mb-2 text-xs text-text-secondary">
+                  Flow AI business analytics are available to provider accounts.
                 </p>
                 <p className="text-xs text-text-secondary">
-                  Clients can ask about a company's public policy using this button while viewing the company.
+                  Clients can ask about a company's public policy while viewing their profile.
                 </p>
               </div>
             )}
@@ -450,37 +470,32 @@ export function FlowAIBubble() {
             {messages.map((m, i) => {
               if (m.role === 'system') {
                 return (
-                  <div key={i} className="text-xs text-center py-1 italic text-text-secondary">
+                  <div key={i} className="py-1 text-center text-xs italic text-text-secondary">
                     {m.content}
                   </div>
                 )
               }
               const isUser = m.role === 'user'
-              // The API's citation shapes differ per endpoint (ask-docs:
-              // document_name/page_number; ask-data: tool/total_count) and
-              // neither has `source`/`page` — rendering those fields directly
-              // produced blank "📄 · p." chips. Normalise first, and render
-              // nothing at all when a citation has nothing to show.
               const displayCitations = (m.citations ?? [])
                 .map(c => ({ text: formatCitation(c), isData: Boolean(c.tool) }))
                 .filter((c): c is { text: string; isData: boolean } => c.text !== null)
               return (
                 <div key={i} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
                   <div
-                    className={`max-w-[85%] p-2.5 rounded-lg text-sm ${
+                    className={`max-w-[86%] rounded-docket p-3 text-sm ${
                       isUser
                         ? 'bg-graphite text-white'
                         : m.error
                           ? 'border border-[var(--sf-error)] bg-[var(--sf-error-bg)] text-[var(--sf-error)]'
-                          : 'bg-paper border border-line text-foreground'
+                          : 'border border-border bg-surface text-foreground'
                     }`}
                   >
                     <p className="whitespace-pre-wrap">{m.content}</p>
                     {displayCitations.length > 0 && (
                       <div className={`mt-2 space-y-1 pt-2 ${isUser ? 'border-t border-white/20' : 'border-t border-line'}`}>
                         {displayCitations.map((c, j) => (
-                          <p key={j} className="text-[11px] opacity-85">
-                            {c.isData ? '📊' : '📄'} {c.text}
+                          <p key={j} className="sf-mono text-xs text-text-secondary">
+                            {c.isData ? 'Data:' : 'Source:'} {c.text}
                           </p>
                         ))}
                       </div>
@@ -490,8 +505,9 @@ export function FlowAIBubble() {
                         {m.quickActions.map((qa, j) => (
                           <button
                             key={j}
+                            type="button"
                             onClick={() => handleQuickAction(qa.action)}
-                            className="text-left text-xs px-3 py-2 rounded-lg font-medium border border-signal text-signal bg-paper hover:bg-signal hover:text-ink transition"
+                            className="rounded-docket border border-border bg-paper px-3 py-2 text-left text-xs font-semibold text-foreground transition hover:border-signal-hover hover:bg-signal hover:text-ink"
                           >
                             → {qa.label}
                           </button>
@@ -505,7 +521,7 @@ export function FlowAIBubble() {
 
             {loading && (
               <div className="flex justify-start">
-                <div className="p-2.5 rounded-lg text-sm bg-paper border border-line text-text-secondary">
+                <div className="rounded-docket border border-border bg-surface p-2.5 text-sm text-text-secondary">
                   Thinking…
                 </div>
               </div>
@@ -513,13 +529,14 @@ export function FlowAIBubble() {
 
             {showSuggestions && isProvider && (
               <div className="pt-2">
-                <p className="text-[11px] mb-2 font-semibold text-text-secondary">Try asking:</p>
+                <p className="mb-2 text-xs font-semibold text-text-secondary">Try asking:</p>
                 <div className="flex flex-col gap-1.5">
                   {COMMON_QUESTIONS.map(q => (
                     <button
                       key={q}
+                      type="button"
                       onClick={() => send(q)}
-                      className="text-left text-xs px-3 py-2 rounded-lg bg-paper border border-line text-foreground hover:bg-signal hover:text-ink transition"
+                      className="rounded-docket border border-border bg-surface px-3 py-2 text-left text-xs text-foreground transition hover:border-signal-hover hover:bg-signal hover:text-ink"
                       disabled={loading}
                     >
                       {q}
@@ -531,24 +548,24 @@ export function FlowAIBubble() {
           </div>
 
           {showUploadDialog && pendingFile && (
-            <div className="p-3 space-y-2 border-t border-line bg-paper">
+            <div className="space-y-2.5 border-t border-line bg-surface p-3.5">
               <p className="text-xs font-semibold text-foreground">Upload policy: {pendingFile.name}</p>
               <div>
-                <label className="block text-[11px] mb-1 text-text-secondary">Title</label>
+                <label className="mb-1 block text-xs text-text-secondary">Title</label>
                 <input
                   value={policyTitle}
                   onChange={e => setPolicyTitle(e.target.value)}
-                  className="w-full px-2 py-1.5 rounded text-sm focus:outline-none sf-input"
+                  className="sf-input min-h-9 px-2.5 py-1.5 text-sm"
                   maxLength={255}
                   required
                 />
               </div>
               <div>
-                <label className="block text-[11px] mb-1 text-text-secondary">Policy type</label>
+                <label className="mb-1 block text-xs text-text-secondary">Policy type</label>
                 <select
                   value={policyType}
                   onChange={e => setPolicyType(e.target.value as PolicyType)}
-                  className="w-full px-2 py-1.5 rounded text-sm focus:outline-none sf-input"
+                  className="sf-input min-h-9 px-2.5 py-1.5 text-sm"
                 >
                   {POLICY_TYPES.map(t => (
                     <option key={t.value} value={t.value}>{t.label}</option>
@@ -556,11 +573,11 @@ export function FlowAIBubble() {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] mb-1 text-text-secondary">Visibility</label>
+                <label className="mb-1 block text-xs text-text-secondary">Visibility</label>
                 <select
                   value={visibility}
                   onChange={e => setVisibility(e.target.value as 'PUBLIC' | 'PRIVATE')}
-                  className="w-full px-2 py-1.5 rounded text-sm focus:outline-none sf-input"
+                  className="sf-input min-h-9 px-2.5 py-1.5 text-sm"
                 >
                   <option value="PRIVATE">Private (only you)</option>
                   <option value="PUBLIC">Public (visible to clients)</option>
@@ -568,15 +585,17 @@ export function FlowAIBubble() {
               </div>
               <div className="flex gap-2 pt-1">
                 <button
+                  type="button"
                   onClick={cancelUpload}
-                  className="flex-1 px-3 py-1.5 rounded text-sm border border-line bg-paper text-foreground"
+                  className="flex-1 rounded-docket border border-border bg-paper px-3 py-1.5 text-sm text-foreground"
                   disabled={uploading}
                 >
                   Cancel
                 </button>
                 <button
+                  type="button"
                   onClick={confirmUpload}
-                  className="flex-1 px-3 py-1.5 rounded text-sm font-semibold bg-signal text-ink disabled:opacity-40"
+                  className="flex-1 rounded-docket bg-signal px-3 py-1.5 text-sm font-semibold text-ink disabled:opacity-40"
                   disabled={uploading || !policyTitle.trim()}
                 >
                   {uploading ? 'Uploading…' : 'Upload'}
@@ -586,20 +605,21 @@ export function FlowAIBubble() {
           )}
 
           {!user ? (
-            <div className="p-3 border-t border-line text-center">
+            <div className="border-t border-line bg-surface p-3 text-center">
               <button
+                type="button"
                 onClick={handleSignIn}
-                className="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-signal text-ink"
+                className="w-full rounded-docket bg-signal px-4 py-2 text-sm font-semibold text-ink"
               >
                 Sign in to chat
               </button>
             </div>
           ) : !isProvider && !isClient ? (
-            <div className="p-3 border-t border-line text-center text-xs text-text-secondary">
-              Flow AI is provider-only
+            <div className="border-t border-line bg-surface p-3 text-center text-xs text-text-secondary">
+              Flow AI is available to provider and client accounts
             </div>
           ) : (
-            <div className="p-2 border-t border-line flex gap-2 items-center">
+            <div className="flex items-center gap-2 border-t border-line bg-surface p-2.5">
               {isProvider && (
                 <>
                   <input
@@ -610,9 +630,10 @@ export function FlowAIBubble() {
                     onChange={pickFile}
                   />
                   <button
+                    type="button"
                     onClick={() => fileRef.current?.click()}
                     disabled={uploading || loading}
-                    className="p-2 rounded-lg disabled:opacity-40 text-signal hover:bg-line/20"
+                    className="rounded-docket p-2 text-text-secondary hover:bg-wash hover:text-foreground disabled:opacity-40"
                     aria-label="Upload PDF"
                     title="Upload policy PDF"
                   >
@@ -630,13 +651,14 @@ export function FlowAIBubble() {
                   }
                 }}
                 placeholder={mode === 'policy' ? 'Ask about policy…' : 'Ask about business…'}
-                className="flex-1 px-3 py-2 rounded-lg text-sm focus:outline-none sf-input"
+                className="sf-input min-h-10 flex-1 px-3 py-2 text-sm"
                 disabled={loading || uploading}
               />
               <button
+                type="button"
                 onClick={() => send()}
                 disabled={loading || uploading || !input.trim()}
-                className="px-3 py-2 rounded-lg flex items-center justify-center disabled:opacity-40 bg-signal text-ink"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-docket bg-signal text-ink disabled:opacity-40"
                 aria-label="Send"
               >
                 <Send size={16} />

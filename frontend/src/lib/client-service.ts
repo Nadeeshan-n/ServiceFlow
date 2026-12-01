@@ -4,7 +4,7 @@ import type { Company, Invoice, Job, PolicyAnswer, Quote, RequestInput, RequestM
 
 type BackendUser = Omit<User, 'id' | 'role'> & { id: string | number; role: string }
 type ApiProviderSummary = { id: number; name: string; description?: string | null; accepting_requests?: boolean; rating?: number | null; completed_jobs?: number | null; review_count?: number; starting_price?: number | string | null; services?: { id: number; service_id: number; service_name: string; description?: string | null; starting_price: number | string }[] }
-type ApiProviderDetail = ApiProviderSummary & { type?: string; email?: string | null; phone?: string | null; address?: string | null; areas?: unknown[]; review_count?: number; policies?: { id: number; title: string; policy_type: string }[]; services?: { id: number; service_id: number; service_name: string; description?: string | null; starting_price: number }[] }
+type ApiProviderDetail = ApiProviderSummary & { type?: string; email?: string | null; phone?: string | null; address?: string | null; areas?: unknown[]; review_count?: number; created_at?: string | null; quotation_approval_rate?: number | null; policies?: { id: number; title: string; policy_type: string }[]; services?: { id: number; service_id: number; service_name: string; description?: string | null; starting_price: number }[] }
 type ApiService = { id: number; name: string; category?: string | null }
 type ApiRequest = { id: number; client_id: number; provider_id: number; service_id: number; description: string; preferred_date: string; preferred_time?: string | null; address: string; latitude?: number | null; longitude?: number | null; status: string; attachments?: { id: number; request_id: number; file_name: string; content_type: string; created_at: string }[] }
 type ApiRequestList = { items: ApiRequest[]; total: number; limit: number; offset: number }
@@ -32,7 +32,7 @@ function providerSummary(value: ApiProviderSummary): Company {
     description: value.description || 'This provider has not added a public description yet.', phone: '', email: '',
     offerings: (value.services || []).map(service => ({
       id: String(service.service_id), name: service.service_name, starting_price: Number(service.starting_price), active: true,
-    })), completed_jobs: value.completed_jobs ?? 0, rating: value.rating ?? null, review_count: value.review_count ?? 0,
+    })), completed_jobs: value.completed_jobs ?? undefined, rating: value.rating ?? null, review_count: value.review_count ?? 0,
     starting_price: value.starting_price != null ? Number(value.starting_price) : null,
   }
 }
@@ -42,6 +42,8 @@ function providerDetail(value: ApiProviderDetail): Company {
   return {
     ...providerSummary(value), location: value.address || areas.join(', ') || 'Service area available on request',
     phone: value.phone || '', email: value.email || '', rating: value.rating ?? null, review_count: value.review_count ?? 0,
+    created_at: value.created_at ?? undefined,
+    quotation_approval_rate: value.quotation_approval_rate ?? undefined,
     policies: (value.policies || []).map(policy => ({ id: policy.id, title: policy.title, policy_type: policy.policy_type })),
     focus_areas: areas,
     offerings: (value.services || []).map(service => ({

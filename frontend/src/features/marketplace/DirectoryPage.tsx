@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowDown, ArrowRight, ArrowUpRight, BriefcaseBusiness, Building2, Check, CheckCheck, ClipboardList, Clock3, FileText, MapPin, Search, ShieldCheck, SlidersHorizontal, Sparkles, Wrench, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Building2, MapPin, Search, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { ActionButton, EmptyState, SelectField, StarRating, TextField } from '../../components'
-import { money, Resource, useResource } from '../../components/client-shared'
+import { money, PageHeader, Resource, useResource } from '../../components/client-shared'
 import { clientService } from '../../lib/client-service'
 import { demoMode } from '../../lib/api'
+import { getCompanyStartingPrice } from '../../lib/workflow-ui'
 
 export function DirectoryPage() {
   const resource = useResource(() => clientService.companies())
@@ -12,24 +13,178 @@ export function DirectoryPage() {
   const [service, setService] = useState('')
   const [sort, setSort] = useState('name')
   const location = useLocation()
-  useEffect(() => { if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView()) }, [location.hash])
+
+  useEffect(() => {
+    if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView())
+  }, [location.hash])
+
   const companies = resource.data ?? []
-  const services = [...new Set(companies.flatMap(company => company.offerings.filter(offer => offer.active).map(offer => offer.name)))]
-  const minimum = (company: typeof companies[number]) => { const prices = company.offerings.filter(offer => offer.active).map(offer => offer.starting_price); return prices.length ? Math.min(...prices) : (company.starting_price ?? Number.POSITIVE_INFINITY) }
-  const filtered = companies.filter(company => `${company.name} ${company.location} ${company.category} ${company.offerings.map(offer => offer.name).join(' ')}`.toLowerCase().includes(search.toLowerCase().trim()) && (!service || company.offerings.some(offer => offer.active && offer.name === service))).sort((a, b) => sort === 'price' ? minimum(a) - minimum(b) : a.name.localeCompare(b.name))
-  function clear() { setSearch(''); setService(''); setSort('name') }
-  return <>
-    <section className="sf-discovery-hero">
-      <div className="sf-discovery-copy"><p className="sf-eyebrow"><span />A LITTLE LESS HASSLE. A LOT MORE CLARITY.</p><h1>Good service.<br />From people who<br /><span className="sf-marker">get it done.</span></h1><p className="sf-hero-description">Find the right company for your home. Agree a price, confirm a time and follow every step—without the back-and-forth.</p><div className="sf-hero-buttons"><a href="#directory" className="sf-primary-link">Find your service<ArrowUpRight size={18} /></a><a href="#how-it-works" className="sf-secondary-link">See how it works<ArrowDown size={16} /></a></div><div className="sf-hero-reassurance"><span><Check size={15} />Approve the price first</span><span><Check size={15} />Stay in control</span></div></div>
-      <div className="sf-service-scene" aria-label="Illustration of a service request workflow"><div className="sf-scene-caption"><span className="sf-mono">LESS CHASING. MORE LIVING.</span><ArrowUpRight size={20} /></div><div className="sf-scene-ticket"><div className="sf-ticket-top"><span className="sf-ticket-icon"><Wrench size={25} /></span><span><strong>Your home, sorted.</strong><small>A clear plan for every service</small></span><span className="sf-ticket-corner"><Check size={15} /></span></div><div className="sf-ticket-line"><span>01</span><div><strong>The right company</strong><small>Explore services in your area</small></div><Building2 size={20} /></div><div className="sf-ticket-line"><span>02</span><div><strong>A price you approve</strong><small>No work before your go-ahead</small></div><FileText size={20} /></div><div className="sf-ticket-line"><span>03</span><div><strong>An appointment that fits</strong><small>Confirm your proposed time</small></div><Clock3 size={20} /></div><div className="sf-ticket-stub"><div><span className="sf-mono">FROM REQUEST TO RECEIPT</span><strong>Every detail. All together.</strong></div><div className="sf-barcode" aria-hidden="true" /></div></div><div className="sf-scene-stamp"><CheckCheck size={18} /><span>YOUR NEXT STEP?<strong>ALWAYS CLEAR.</strong></span></div></div>
-    </section>
-    <div className="sf-benefit-strip"><span><ShieldCheck size={19} />Your approval at every step</span><span><ClipboardList size={19} />One place for every detail</span><span><BriefcaseBusiness size={19} />Company teams you can browse</span></div>
-    <section id="directory" className="sf-directory-section"><div className="sf-section-heading"><div><p className="sf-eyebrow">FIND YOUR NEXT HELPING HAND</p><h2>Find the right team</h2><p>Explore companies. Compare services. Start with a request.</p></div><span className="sf-directory-note">Starting prices shown.<br />Your quotation confirms the total.</span></div>
-      <div className="sf-directory-controls"><div className="sf-search-field"><Search size={19} aria-hidden="true" /><TextField label="Search companies or locations" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Company, service or location…" /></div><SelectField label="Service" value={service} onChange={event => setService(event.target.value)}><option value="">All services</option>{services.map(value => <option key={value}>{value}</option>)}</SelectField><SelectField label="Sort by" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Company name</option><option value="price">Starting price: low to high</option></SelectField></div>
-      <div className="sf-service-filters" aria-label="Quick service filters"><SlidersHorizontal size={16} aria-hidden="true" /><button type="button" aria-pressed={!service} onClick={() => setService('')}>All services</button>{services.map(value => <button key={value} type="button" aria-pressed={service === value} onClick={() => setService(value)}>{value}</button>)}</div>
-      <Resource {...resource} retry={resource.reload}><div className="sf-directory-count"><p><strong>{filtered.length}</strong> {filtered.length === 1 ? 'company' : 'companies'}{demoMode ? ' · Sample listings' : ''}</p>{(search || service) && <button type="button" onClick={clear}>Clear filters<X size={14} /></button>}</div>{filtered.length ? <div className="sf-company-grid">{filtered.map((company, index) => <article key={company.id} className="sf-company-card"><div className={`sf-company-card-top sf-company-tone-${index % 3}`}><span className="sf-company-symbol"><Building2 size={28} strokeWidth={1.6} /></span><span className="sf-mono">{company.category}</span><ArrowUpRight size={20} className="ml-auto" /></div><div className="sf-company-card-body"><div className="sf-company-location"><MapPin size={14} />{company.location}</div><h3><Link to={`/companies/${company.id}`}>{company.name}</Link></h3><p>{company.description}</p><p className="mt-3 flex items-center gap-2 text-sm text-text-secondary"><StarRating rating={company.rating ?? 0} /><span className="sf-tabular">{company.rating != null ? company.rating.toFixed(1) : 'New'}</span>{company.rating != null && <span>· {company.review_count ?? 0} review{(company.review_count ?? 0) === 1 ? '' : 's'}</span>}</p><div className="sf-offering-tags">{company.offerings.filter(offer => offer.active).slice(0, 2).map(offer => <span key={offer.id}>{offer.name}</span>)}</div><div className="sf-company-card-bottom"><div><small>STARTING FROM</small><strong>{Number.isFinite(minimum(company)) ? money(minimum(company)) : 'Contact company'}</strong></div><Link className="sf-company-open" to={`/companies/${company.id}`} aria-label={`View company → ${company.name}`}><ArrowRight size={20} /></Link></div></div></article>)}</div> : <EmptyState title="No matching companies" description="Try another service or location. You can also clear your filters to browse every company."><ActionButton onClick={clear}>Clear filters</ActionButton></EmptyState>}</Resource>
-    </section>
-    <section className="sf-how-section" id="how-it-works"><div className="sf-section-heading"><div><p className="sf-eyebrow">BUILT AROUND YOUR PEACE OF MIND</p><h2>A few clear steps.<br />One less thing to worry about.</h2></div><p>From the first request to the final invoice,<br className="hidden md:block" />you’ll always know what comes next.</p></div><div className="sf-how-grid">{[{ icon: Search, title: 'Find your team', text: 'Browse company profiles and choose the service you need.' }, { icon: FileText, title: 'Agree the details', text: 'Send a request, review the quotation and approve your appointment.' }, { icon: CheckCheck, title: 'Keep it all together', text: 'Track the job and find your invoice when the work is complete.' }].map(({ icon: Icon, title, text }, index) => <div key={title}><span className="sf-how-number">0{index + 1}</span><Icon size={24} /><h3>{title}</h3><p>{text}</p></div>)}</div></section>
-    <section className="sf-directory-cta"><div><Sparkles size={23} /><h2>Your next service starts here.</h2><p>Find a company. Send a request. Let’s get things moving.</p></div><Link className="sf-primary-link" to="/register">Create your account<ArrowUpRight size={18} /></Link></section>
-  </>
+  const services = [
+    ...new Set(companies.flatMap(company => company.offerings.filter(offer => offer.active).map(offer => offer.name))),
+  ]
+  const minimum = (company: typeof companies[number]) => getCompanyStartingPrice(company) ?? Number.POSITIVE_INFINITY
+
+  const filtered = companies
+    .filter(
+      company =>
+        `${company.name} ${company.location} ${company.category} ${company.offerings.map(offer => offer.name).join(' ')}`
+          .toLowerCase()
+          .includes(search.toLowerCase().trim()) &&
+        (!service || company.offerings.some(offer => offer.active && offer.name === service)),
+    )
+    .sort((a, b) => (sort === 'price' ? minimum(a) - minimum(b) : a.name.localeCompare(b.name)))
+
+  function clear() {
+    setSearch('')
+    setService('')
+    setSort('name')
+  }
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Verified service marketplace"
+        title="Find a trusted service company"
+        description="Browse local teams by trade, location, and starting price. Approve your quotation before any work begins."
+      >
+        <span className="text-xs text-text-secondary">
+          {demoMode ? 'Sample listings' : 'Live listings'} · Starting prices shown
+        </span>
+      </PageHeader>
+
+      <section id="directory" aria-label="Company directory">
+        <div className="sf-directory-controls">
+          <div className="sf-search-field">
+            <Search size={18} aria-hidden="true" />
+            <TextField
+              label="Search companies or locations"
+              type="search"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Company, service, or location…"
+            />
+          </div>
+          <SelectField label="Service" value={service} onChange={event => setService(event.target.value)}>
+            <option value="">All services</option>
+            {services.map(value => (
+              <option key={value}>{value}</option>
+            ))}
+          </SelectField>
+          <SelectField label="Sort by" value={sort} onChange={event => setSort(event.target.value)}>
+            <option value="name">Company name</option>
+            <option value="price">Starting price: low to high</option>
+          </SelectField>
+        </div>
+
+        <div className="sf-service-filters" aria-label="Quick service filters">
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          <button type="button" aria-pressed={!service} onClick={() => setService('')}>
+            All services
+          </button>
+          {services.map(value => (
+            <button key={value} type="button" aria-pressed={service === value} onClick={() => setService(value)}>
+              {value}
+            </button>
+          ))}
+        </div>
+
+        <Resource {...resource} retry={resource.reload}>
+          <div className="sf-directory-count">
+            <p>
+              <strong className="sf-tabular">{filtered.length}</strong> {filtered.length === 1 ? 'company' : 'companies'}
+              {demoMode ? ' · Sample listings' : ''}
+            </p>
+            {(search || service) && (
+              <button type="button" onClick={clear}>
+                Clear filters <X size={14} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {filtered.length ? (
+            <div className="sf-company-grid">
+              {filtered.map((company, index) => (
+                <article key={company.id} className="sf-company-card">
+                  <div className={`sf-company-card-top sf-company-tone-${index % 3}`}>
+                    <span className="sf-company-symbol">
+                      <Building2 size={22} strokeWidth={1.7} aria-hidden="true" />
+                    </span>
+                    <span className="sf-mono">{company.category}</span>
+                    <ArrowUpRight size={18} className="ml-auto text-text-secondary" aria-hidden="true" />
+                  </div>
+                  <div className="sf-company-card-body">
+                    <div className="sf-company-location">
+                      <MapPin size={14} aria-hidden="true" />
+                      <span>{company.location}</span>
+                    </div>
+                    <h3 className="flex items-center gap-2">
+                      <Link to={`/companies/${company.id}`}>{company.name}</Link>
+                      <span
+                        className="rounded-docket bg-graphite p-1 text-white"
+                        role="img"
+                        aria-label="Verified provider"
+                        title="Verified provider"
+                      >
+                        <ShieldCheck size={14} aria-hidden="true" />
+                      </span>
+                    </h3>
+                    <p>{company.description}</p>
+                    <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
+                      <StarRating rating={company.rating ?? 0} />
+                      <span className="sf-tabular">{company.rating != null ? company.rating.toFixed(1) : 'New'}</span>
+                      {company.rating != null && (
+                        <span>
+                          · {company.review_count ?? 0} review{(company.review_count ?? 0) === 1 ? '' : 's'}
+                        </span>
+                      )}
+                      {company.completed_jobs != null && (
+                        <span className="sf-tabular">
+                          · {company.completed_jobs} job{company.completed_jobs === 1 ? '' : 's'} completed
+                        </span>
+                      )}
+                    </p>
+                    <div className="sf-offering-tags">
+                      {company.offerings
+                        .filter(offer => offer.active)
+                        .slice(0, 3)
+                        .map(offer => (
+                          <span key={offer.id}>{offer.name}</span>
+                        ))}
+                    </div>
+                    <div className="sf-company-card-bottom">
+                      <div>
+                        <small>Starting from</small>
+                        <strong>{Number.isFinite(minimum(company)) ? money(minimum(company)) : 'Contact company'}</strong>
+                      </div>
+                      <Link className="sf-company-open" to={`/companies/${company.id}`} aria-label={`View company ${company.name}`}>
+                        <ArrowRight size={18} aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title="No matching companies"
+              description="Try another service or location. You can also clear your filters to browse every company."
+            >
+              <ActionButton onClick={clear}>Clear filters</ActionButton>
+            </EmptyState>
+          )}
+        </Resource>
+      </section>
+
+      <section className="sf-directory-cta mt-12">
+        <div>
+          <Sparkles size={22} aria-hidden="true" />
+          <h2>Want to list your services on ServiceFlow?</h2>
+          <p>Create a company or individual provider account to receive client requests.</p>
+        </div>
+        <Link className="sf-primary-link" to="/get-started">
+          Create your account <ArrowUpRight size={17} aria-hidden="true" />
+        </Link>
+      </section>
+    </>
+  )
 }

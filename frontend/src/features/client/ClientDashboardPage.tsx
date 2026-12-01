@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router-dom'
-import { ActionButton, Modal, SelectField, Tabs } from '../../components'
+import { ActionButton, SelectField, SlideOverDrawer } from '../../components'
 import { Resource, useResource } from '../../components/client-shared'
 import { clientService } from '../../lib/client-service'
 import { DashboardPage } from './DashboardPage'
@@ -44,18 +44,22 @@ export function ClientDashboardPage() {
   const creating = tab === 'requests' && search.get('action') === 'new'
   const [revision, setRevision] = useState(0)
 
-  function selectTab(next: Tab) { setSearch(next === 'overview' ? {} : { tab: next }) }
   function closeRequest() { setSearch({ tab: 'requests' }) }
   function created(id: string) {
     setRevision(current => current + 1)
     setSearch({ tab: 'requests', record: id })
   }
   return <>
-    <Tabs label="Client dashboard sections" items={tabs} value={tab} onChange={selectTab}>
     <section key={`${tab}-${revision}`} aria-label={`${tabs.find(value => value.key === tab)?.label} content`}>
       {tab === 'overview' && <DashboardPage />}
       {tab === 'profile' && <ProfileSettings />}
-      {tab === 'requests' && <div className="mb-5"><ActionButton variant="stamp" onClick={() => setSearch({ tab: 'requests', action: 'new' })}>Create new request</ActionButton></div>}
+      {tab === 'requests' && !record && (
+        <div className="mb-5 flex justify-end">
+          <ActionButton variant="stamp" onClick={() => setSearch({ tab: 'requests', action: 'new' })}>
+            Create new request
+          </ActionButton>
+        </div>
+      )}
       {tab === 'requests' && (record ? <RequestDetailPage key={record} recordId={record} /> : <RecordsPage kind="requests" />)}
       {tab === 'quotations' && (record ? <QuoteDetailPage key={record} recordId={record} /> : <RecordsPage kind="quotations" />)}
       {tab === 'jobs' && (record ? <JobDetailPage key={record} recordId={record} /> : <RecordsPage kind="jobs" />)}
@@ -63,10 +67,16 @@ export function ClientDashboardPage() {
       {tab === 'disputes' && <DisputesPage />}
       {tab === 'notifications' && <NotificationsPage />}
     </section>
-    </Tabs>
-    <Modal open={creating} title="Create a service request" onClose={closeRequest}>
+    <SlideOverDrawer
+      open={creating}
+      title="Create a service request"
+      subtitle="NEW REQUEST"
+      description="Pick a verified provider and describe the work you need done."
+      size="lg"
+      onClose={closeRequest}
+    >
       {creating && <CreateRequest companyId={search.get('company') || ''} onCreated={created} onCancel={closeRequest} />}
-    </Modal>
+    </SlideOverDrawer>
   </>
 }
 

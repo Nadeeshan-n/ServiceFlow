@@ -127,7 +127,7 @@ export function safeReturnPath(user: User, from: unknown): string | null {
   if (user.role === 'manager' && user.company_status !== 'APPROVED') return null
   if (typeof from !== 'string') return null
   if (!/^\/(?!\/)/.test(from) || from.includes('\\')) return null
-  if (from === '/login' || from === '/register') return null
+  if (from === '/login' || from === '/register' || from === '/get-started') return null
   return from
 }
 
