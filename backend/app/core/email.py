@@ -24,12 +24,12 @@ def send_verification_email(recipient: str, token: str) -> None:
     )
 
     try:
-        with smtplib.SMTP_SSL(
+        with smtplib.SMTP(
             "smtp.gmail.com",
-            465,
+            587,
             timeout=10,
-            context=ssl.create_default_context(),
         ) as smtp:
+            smtp.starttls(context=ssl.create_default_context())
             smtp.login(
                 settings.GMAIL_SMTP_USER,
                 settings.GMAIL_SMTP_APP_PASSWORD.get_secret_value(),
@@ -59,12 +59,12 @@ def send_password_reset_email(recipient: str, token: str) -> None:
     )
 
     try:
-        with smtplib.SMTP_SSL(
+        with smtplib.SMTP(
             "smtp.gmail.com",
-            465,
+            587,
             timeout=10,
-            context=ssl.create_default_context(),
         ) as smtp:
+            smtp.starttls(context=ssl.create_default_context())
             smtp.login(
                 settings.GMAIL_SMTP_USER,
                 settings.GMAIL_SMTP_APP_PASSWORD.get_secret_value(),
