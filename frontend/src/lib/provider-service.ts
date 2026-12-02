@@ -116,6 +116,10 @@ export const providerService = {
     api<JobRow>(`/jobs/${jobId}/schedule`, 'POST', { schedule_date, schedule_time }),
     cancelJob: (jobId: number, reason: string) =>
     api<JobRow>(`/jobs/${jobId}/cancel`, 'POST', { reason }),
+  startJob: (jobId: number) =>
+    api<JobRow>(`/jobs/${jobId}/start`, 'POST'),
+  completeJob: (jobId: number) =>
+    api<JobRow>(`/jobs/${jobId}/complete`, 'POST'),
   // ---- Employees ----
   listEmployees: () => api<EmployeeRow[]>('/company/employees'),
 

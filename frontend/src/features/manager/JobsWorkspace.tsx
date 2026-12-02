@@ -6,6 +6,7 @@ import {
 } from '../../components'
 import { Notice, PageHeader, RecordStatus, Resource, useResource } from '../../components/client-shared'
 import { providerService } from '../../lib/provider-service'
+import { clientService } from '../../lib/client-service'
 import type { EmployeeRow, JobRow } from '../../types/provider'
 
 type ViewMode = 'list' | 'schedule'
@@ -258,12 +259,14 @@ function JobDrawerContent({
   onClose: () => void
 }) {
   const job = useResource(() => providerService.getJob(jobId), [jobId])
-  const [pending, setPending] = useState<'assign' | 'schedule' | 'cancel' | null>(null)
+  const me = useResource(() => clientService.me().catch(() => null))
+  const [pending, setPending] = useState<'assign' | 'schedule' | 'cancel' | 'start' | 'complete' | null>(null)
   const [error, setError] = useState('')
   const [employeeId, setEmployeeId] = useState('')
   const [date, setDate] = useState('')
   const [time, setTime] = useState('09:00')
   const [cancelReason, setCancelReason] = useState('')
+  const [confirmingComplete, setConfirmingComplete] = useState(false)
 
   async function assign() {
     if (!employeeId) return
@@ -293,13 +296,33 @@ function JobDrawerContent({
     } catch (c) { setError((c as Error).message) } finally { setPending(null) }
   }
 
+  async function start() {
+    setPending('start'); setError('')
+    try {
+      await providerService.startJob(jobId)
+      job.reload(); onChanged()
+    } catch (c) { setError((c as Error).message) } finally { setPending(null) }
+  }
+
+  async function complete() {
+    setPending('complete'); setError('')
+    try {
+      await providerService.completeJob(jobId)
+      setConfirmingComplete(false)
+      job.reload(); onChanged()
+    } catch (c) { setError((c as Error).message) } finally { setPending(null) }
+  }
+
   return (
     <Resource {...job} retry={job.reload}>
       {job.data && (() => {
         const isReassign = !!job.data.assigned_user_id
         const assignedUserId = job.data.assigned_user_id
+        const isSelfAssigned = !!me.data && assignedUserId === Number(me.data.id)
         const assignedName = assignedUserId
-          ? employees.find(e => e.id === assignedUserId)?.name ?? `employee #${assignedUserId}`
+          ? isSelfAssigned
+            ? 'you'
+            : employees.find(e => e.id === assignedUserId)?.name ?? `employee #${assignedUserId}`
           : null
         const canAssign = employees.length > 0 && ['JOB_CREATED', 'SCHEDULE_PROPOSED'].includes(job.data.status)
         const canSchedule = job.data.schedule_status === 'NOT_PROPOSED' && job.data.status === 'JOB_CREATED'
@@ -335,8 +358,15 @@ function JobDrawerContent({
             {job.data.schedule_status === 'PENDING' && (
               <Notice>Schedule proposed — waiting for the client to approve.</Notice>
             )}
-            {job.data.schedule_status === 'CONFIRMED' && (
-              <Notice>Schedule confirmed. The employee can start the job on the scheduled date.</Notice>
+            {job.data.schedule_status === 'CONFIRMED' && job.data.status === 'SCHEDULE_CONFIRMED' && (
+              <Notice>
+                {isSelfAssigned
+                  ? 'Schedule confirmed. You can start the job on the scheduled date.'
+                  : 'Schedule confirmed. The employee can start the job on the scheduled date.'}
+              </Notice>
+            )}
+            {job.data.status === 'IN_PROGRESS' && (
+              <Notice>Job in progress — {isSelfAssigned ? 'mark it complete when the work is done.' : 'the assigned worker completes it when the work is done.'}</Notice>
             )}
 
             {canAssign && (
@@ -371,6 +401,45 @@ function JobDrawerContent({
                     </ActionButton>
                   </div>
                 </form>
+              </SurfaceCard>
+            )}
+
+            {isSelfAssigned && job.data.status === 'SCHEDULE_CONFIRMED' && (
+              <SurfaceCard className="space-y-3 p-4">
+                <h3 className="font-semibold">Start this job</h3>
+                <p className="text-sm text-text-secondary">
+                  This job is assigned to you. Start it when the work begins — the client is notified.
+                </p>
+                <div className="flex justify-end">
+                  <ActionButton variant="stamp" onClick={start} disabled={pending === 'start'}>
+                    {pending === 'start' ? 'Starting…' : 'Start job'}
+                  </ActionButton>
+                </div>
+              </SurfaceCard>
+            )}
+
+            {isSelfAssigned && job.data.status === 'IN_PROGRESS' && (
+              <SurfaceCard className="space-y-3 p-4">
+                <h3 className="font-semibold">Complete this job</h3>
+                <p className="text-sm text-text-secondary">
+                  Completing the job generates the client's invoice automatically.
+                </p>
+                {confirmingComplete ? (
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <ActionButton onClick={() => setConfirmingComplete(false)} disabled={pending === 'complete'}>
+                      Keep working
+                    </ActionButton>
+                    <ActionButton variant="stamp" onClick={complete} disabled={pending === 'complete'}>
+                      {pending === 'complete' ? 'Completing…' : 'Confirm completion'}
+                    </ActionButton>
+                  </div>
+                ) : (
+                  <div className="flex justify-end">
+                    <ActionButton variant="stamp" onClick={() => setConfirmingComplete(true)}>
+                      Complete job
+                    </ActionButton>
+                  </div>
+                )}
               </SurfaceCard>
             )}
 
